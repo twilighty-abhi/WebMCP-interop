@@ -1,0 +1,138 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum DiscoveryStatus {
+  idle
+  running
+  stopped
+  failed
+  completed
+}
+
+enum ObservationType {
+  click
+  form_submit
+  input_change
+  navigation
+  fetch
+  xhr
+  network_request
+  network_response
+}
+
+enum CapabilityActionType {
+  create
+  read
+  update
+  delete
+  export
+  custom
+}
+
+enum ExecutionStatus {
+  running
+  success
+  failed
+}
+
+model Project {
+  id                String             @id @default(cuid())
+  ownerEmail        String
+  mcpToken          String             @unique @default(cuid())
+  name              String
+  url               String
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  discoverySessions DiscoverySession[]
+  observationEvents ObservationEvent[]
+  capabilities      Capability[]
+  executionLogs     ExecutionLog[]
+
+  @@index([ownerEmail, createdAt])
+  @@index([createdAt])
+}
+
+model DiscoverySession {
+  id                String             @id @default(cuid())
+  projectId         String
+  status            DiscoveryStatus    @default(idle)
+  scenario          String?
+  startedAt         DateTime           @default(now())
+  stoppedAt         DateTime?
+  project           Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  observationEvents ObservationEvent[]
+
+  @@index([projectId, status])
+}
+
+model ObservationEvent {
+  id              String           @id @default(cuid())
+  sessionId       String
+  projectId       String
+  type            ObservationType
+  url             String?
+  selector        String?
+  label           String?
+  method          String?
+  endpoint        String?
+  requestPayload  Json?
+  responsePayload Json?
+  metadata        Json?
+  createdAt       DateTime         @default(now())
+  session         DiscoverySession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  project         Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
+  @@index([sessionId, createdAt])
+  @@index([type])
+}
+
+model Capability {
+  id          String               @id @default(cuid())
+  projectId   String
+  name        String
+  description String
+  actionType  CapabilityActionType
+  endpoint    String?
+  metadata    Json?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  project     Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tool        Tool?
+
+  @@unique([projectId, name])
+  @@index([projectId, actionType])
+}
+
+model Tool {
+  id           String     @id @default(cuid())
+  capabilityId String     @unique
+  name         String
+  schema       Json
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  capability   Capability @relation(fields: [capabilityId], references: [id], onDelete: Cascade)
+
+  @@index([name])
+}
+
+model ExecutionLog {
+  id        String          @id @default(cuid())
+  projectId String
+  toolName  String
+  input     Json?
+  output    Json?
+  status    ExecutionStatus @default(running)
+  error     String?
+  createdAt DateTime        @default(now())
+  project   Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
+  @@index([toolName])
+}
