@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WebMCP Discovery Test</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 40px;
+      }
+      button,
+      input {
+        font: inherit;
+        margin: 6px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Customer Admin</h1>
+    <form id="customer-form">
+      <label>
+        Customer name
+        <input name="name" value="Ada Lovelace" />
+      </label>
+      <button type="submit">Create Customer</button>
+    </form>
+    <pre id="result"></pre>
+    <script>
+      document
+        .getElementById("customer-form")
+        .addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const data = Object.fromEntries(new FormData(event.currentTarget));
+          const response = await fetch("/api/mock/customers", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(data)
+          });
+          document.getElementById("result").textContent = JSON.stringify(
+            await response.json(),
+            null,
+            2
+          );
+        });
+    </script>
+  </body>
+</html>

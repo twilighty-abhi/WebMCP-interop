@@ -1,0 +1,7 @@
+name = "webmcp-api"
+main = "lib/mcp/cloudflare-adapter.ts"
+compatibility_date = "2026-06-07"
+
+[vars]
+WEBMCP_BASE_URL = "https://webmcp.example.com"
+PLAYWRIGHT_WORKER_URL = "https://webmcp-worker.example.com"
